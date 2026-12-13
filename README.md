@@ -94,10 +94,12 @@ Your README.md must answer the following questions. Please include both the ques
       - **Display Match Result:** `void displayMatchResult(double gameResult, char playerName[])`
       - **Sort and Display Players by Elo:** `void displayPlayersByElo(Player players[], int playerCount)`
       - **Sort and Display Players by Last Name:** `void displayPlayersByName(Player players[], int playerCount)`
+      - **Search for a Player:** `void searchPlayer(PlayerArray *players)`
 
    * **Mark which function changes a value through a pointer, which function searches or sorts your records and which function you will write yourself without AI.**
       - The function **getPlayerInfo()** will modify the inputted elo rating values through pointers
       - The functions that sorts the player records are **displayPlayersByElo()** (by rating) and **displayPlayersByName()** (by last name).
+      - A function named **searchPlayer()** will prompt the user with a menu to search for players by name, or optionally terminate the search and list all players should the user have difficulties in doing so.
 
       - The output/display function(s) I will write myself without AI are listed as follows due to them looping through the records:
          - **displayPlayersByElo()**
