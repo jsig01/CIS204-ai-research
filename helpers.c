@@ -475,7 +475,7 @@ double getMatchResult(double matchResult)
 
     do {
         int status = readInputLine(
-            "Enter match result (win, draw, or loss): ",
+            "Enter match result for player 1 (win, draw, or loss): ",
             input, sizeof(input));
         if (status == 0) {
             return -1.0;

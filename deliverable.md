@@ -78,7 +78,37 @@ What did the AI change, add or leave out? Which version did you keep and why**
 
     - The menu loop uses a switch statement and reads input from a variable `selectedOption`. `selectedOption` is assigned a value from variable `option`, which is given a value from interpreting a string to a long value using `strtol`. This is necessary because the `readLine` function only reads string input, and not integers. If `5abc` was provided for example, variable `endptr` prevents only the 5 from being read as if an integer, which in that case may cause the user to select option 5 on accident.
 
-- **Compare the code that you wrote yourself with the functions that the AI wrote in Step 14. Which code do you understand better, and why?**
+- **5.) Compare the code that you wrote yourself with the functions that the AI wrote in Step 14. Which code do you understand better, and why?**
 
     - The function code written by the AI feels almost incomprehensible to me without sitting down and interpreting it for a long time, and in the case of some functions such as with addPlayer(), I would more than likely require the assistance of research, AI, or a mentor to be able to understand it well. Without having the experience of sitting down and writing the code and knowing the purpose of each line's existance, and having to learn what every new variable name that pops up is, it makes it extremely difficult to follow.
     - It's obvious to me that not having written the code yourself causes a severe disconnect with the developer and the integrity of their program. It's difficult to troubleshoot and find issues due to having no anecdotal experience in developing the code, which long-term may cost more time for the developer than if the code was just written by hand.
+
+- **6.) Did your code compile without any errors or warnings the first time you compiled it?**
+
+    - Unfortunately mine had what I think is 2 warnings and an error, i'm unsure of what to make of the first 4 lines, but the last line does output an error. I suspected the first 4 lines to be reported 2 warnings.
+
+- **7.) If not, please copy and paste the errors and warnings here.**
+```
+/usr/bin/ld: helpers.o: in function `calculateNewRating':
+helpers.c:(.text+0x12ad): undefined reference to `round'
+/usr/bin/ld: helpers.o: in function `calculateExpectedAdjustment':
+helpers.c:(.text+0x1358): undefined reference to `pow'
+collect2: error: ld returned 1 exit status
+```
+
+- **8.) What are main.o and helpers.o? Why can you not run main.o by itself? What job does the second gcc command do?**
+
+    - main.o and helpers.o are the compiled machine code from attempting to compile their respective files. They have to be compiled seperately and not just main.o in itself because main.c simply doesn't contain all the code required to run the program, it's split into multiple files. main.c calls upon several functions nearly all from helpers.c but one, making it a critical dependancy for the application.
+    - The second gcc command is responsible for connecting the two applications together, effectively making the computer understand that the two programs are necessary for each other's operation. It then combines their code into a single executable that can be ran as one without having to have multiple files.
+
+- **9.) Choose one error or warning that you saw and explain in your own words what caused it and what changed in the code to fix it. I**
+
+    - Something I neglected to realize as one pointed out in feedback from Part 1 of the overall project, is that -lm is needed to be added at the end of the link command compilation. This is due to the inplementation of the math library being seperate from the program by default. The computer has be told to connect the math library to the application in order for it to compile with it correctly.
+
+- **10.) Which of your six test cases failed the first time, if any? Explain the logical error that caused one failure and explain the solution.**
+
+    - Fortunately all my test cases passed, though it is worth noting that per the feedback from part 2 where the repo was shared with the professor, I did remove the original test case #6 and replaced it with a elo math verification test case, which passed. This is because I felt the data persistance was outside the scope of the program and the data was meant to be saved to files if the user intended to have the data stored beyond the program's memory, which not all users may have required for their own use.
+
+- **11.) What number did echo $? print? Which program receives that number, and why is that number useful?**
+
+    - The number returned from echo printed 0, which generally indicates no error in the excutive of the program. If anything other than 0, which is the return value at the end of the main.c script, is return, then there is some kind of issue preventing the script from reaching the end. Failure to return 0 means that at some point before then the script could not be continued and/or crashed, useful for programmers to identify if the program was completed.
