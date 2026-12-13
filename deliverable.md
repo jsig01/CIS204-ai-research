@@ -150,3 +150,33 @@ collect2: error: ld returned 1 exit status
 - **17.) Final Reflection Question 2: Compare the code that you wrote without AI with the functions that the AI wrote. What did writing that code yourself teach you about the knowledge that a developer needs before that developer can supervise AI-generated code?**
 
     - The code I wrote felt structured, organized, and very readable to me. I've developed a style of writing code that feels comfortable to me, so it's easy for me to recognize even at a quick glance exactly what is happening and what may need to be modified. Compared to the AI code, the structure and organization of it was very unfamiliar to me, which costed me lots of time trying to interpret and understand it. By writing code by myself, I realized that AI can be unpredicable and imperfect, and having supervision for AI-generated code is critical for ensuring the purpose, safety, and stability of software generated with it.
+
+1. How clearly were the project instructions and expectations explained?
+9
+
+2. How much did this project help you understand functions, structs and pointers?
+9
+
+3. How effectively did AI support your learning without replacing your own reasoning?
+7
+
+4. How appropriate was the difficulty level for your skill level?
+7
+
+5. How helpful was the structured workflow (spec → header → helpers → main)?
+9
+
+6. How confident are you in your ability to understand and explain your final program?
+8
+
+7. How useful was the debugging process for improving your skills?
+7
+
+8. How well did this project encourage your own thinking with AI assistance?
+5
+
+9. How enjoyable was the overall experience of designing and building this project?
+8
+
+10. How valuable was this project for your development as a programmer?
+9
