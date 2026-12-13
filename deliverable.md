@@ -141,3 +141,12 @@ collect2: error: ld returned 1 exit status
             return;
         }
     ```
+
+- **16.) Final Reflection Question 1: How did your ability (or inability) to interpret the AI’s generated code influence your confidence in the final system? Based on your experience, why is it essential for developers to understand not just what AI generates, but how and why it works?**
+
+    - My inability to originally interpret much of the AI's code without analyzing it for a prolonged period of time didn't leave me with a lot of confidence it would work as intended. I was fortunate my program worked almost exactly how I originally intended, but it's not something that came without unease. It worried me when compiling the first couple times that anything would work as intended.
+    - I believe it's essential for developer to understand what AI generates and how and why it works because in the modern day and age, security is rapidly becoming of the most vulnerable vectors of attack in computer software and applications, and C is no exception to having vulnerabilities. In addition to security, it can be extremely time-consuming trying to piece together exactly what AI-generated code is doing and following along, which can cost lots of time that a prompter may have originally thought they were saving.
+
+- **17.) Final Reflection Question 2: Compare the code that you wrote without AI with the functions that the AI wrote. What did writing that code yourself teach you about the knowledge that a developer needs before that developer can supervise AI-generated code?**
+
+    - The code I wrote felt structured, organized, and very readable to me. I've developed a style of writing code that feels comfortable to me, so it's easy for me to recognize even at a quick glance exactly what is happening and what may need to be modified. Compared to the AI code, the structure and organization of it was very unfamiliar to me, which costed me lots of time trying to interpret and understand it. By writing code by myself, I realized that AI can be unpredicable and imperfect, and having supervision for AI-generated code is critical for ensuring the purpose, safety, and stability of software generated with it.
