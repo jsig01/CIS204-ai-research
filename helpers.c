@@ -751,7 +751,7 @@ void displayPlayersByElo(Player players[], int playerCount)
         }
     }
     else {
-        printf("No players found.");
+        printf("No players found.\n");
     }
 }
 
@@ -780,6 +780,6 @@ void displayPlayersByName(Player players[], int playerCount)
         }
     }
     else {
-        printf("No players found.");
+        printf("No players found.\n");
     }
 }
