@@ -26,16 +26,16 @@ typedef enum {
     PLAYER_STATUS_INVALID_FILE
 } PlayerStatus;
 
-PlayerStatus addPlayer(PlayerArray *players, const Player *player);
-PlayerStatus loadPlayers(PlayerArray *players, const char *filename);
-PlayerStatus savePlayers(const PlayerArray *players, const char *filename);
-int calculateNewRating(const Player *player, double gameResult, double expectedAdjustment);
-double calculateExpectedAdjustment(const Player *currentPlayer, const Player *opponentPlayer);
-void getPlayerInfo(Player *player1, Player *player2);
-double getMatchResult(double matchResult);
-void displayPlayerInfo(const Player *oldPlayer, const Player *newPlayer);
-void displayMatchResult(double gameResult, const Player *player);
-void displayPlayersByElo(Player players[], int playerCount);
-void displayPlayersByName(Player players[], int playerCount);
+PlayerStatus addPlayer(PlayerArray *players, const Player *player); // Adds a player to the player list
+PlayerStatus loadPlayers(PlayerArray *players, const char *filename); // Loads player list from a file
+PlayerStatus savePlayers(const PlayerArray *players, const char *filename); // Saves player list to a file
+int calculateNewRating(const Player *player, double gameResult, double expectedAdjustment); // Outputs a player's new rating based on match result and opponent rating
+double calculateExpectedAdjustment(const Player *currentPlayer, const Player *opponentPlayer); // Calculates the amount a player's rating is adjusted based on match result and opponent rating 
+void getPlayerInfo(Player *player1, Player *player2); // Fetches player information
+double getMatchResult(double matchResult); // Fetches result of a match
+void displayPlayerInfo(const Player *oldPlayer, const Player *newPlayer); // Outputs player information
+void displayMatchResult(double gameResult, const Player *player); // Outputs match result
+void displayPlayersByElo(Player players[], int playerCount); // Displays all players, sorted by elo rating
+void displayPlayersByName(Player players[], int playerCount); // Displays all players, sorted by name
 
 #endif
