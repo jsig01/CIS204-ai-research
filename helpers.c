@@ -450,9 +450,9 @@ void getPlayerInfo(Player *player1, Player *player2)
     size_t i;
 
     // Function terminates if NULL is detected for a nonexistant player name
-        if (player1 == NULL || player2 == NULL) {
-            return;
-        }
+    if (player1 == NULL || player2 == NULL) {
+        return;
+    }
 
     // For loop to initialize the player's name(s)
     for (i = 0; i < 2; ++i) {
