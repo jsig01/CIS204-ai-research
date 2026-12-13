@@ -11,6 +11,7 @@
 // Non-AI written functions are the last two functions at the bottom!
 
 #define INITIAL_PLAYER_CAPACITY 8
+#define PLAYER_DATA_FILE "players.txt"
 
 static int readInputLine(const char *prompt, char *buffer, size_t size)
 {
@@ -188,7 +189,7 @@ static int selectPlayer(PlayerArray *players, const char *playerLabel,
     }
 }
 
-PlayerStatus addPlayer(PlayerArray *players, const Player *player)
+static PlayerStatus appendPlayer(PlayerArray *players, const Player *player)
 {
     Player *resized;
     size_t newCapacity;
@@ -233,6 +234,23 @@ PlayerStatus addPlayer(PlayerArray *players, const Player *player)
     }
 
     players->items[players->count++] = *player;
+    return PLAYER_STATUS_OK;
+}
+
+PlayerStatus addPlayer(PlayerArray *players, const Player *player)
+{
+    PlayerStatus status = appendPlayer(players, player);
+
+    if (status != PLAYER_STATUS_OK) {
+        return status;
+    }
+
+    status = savePlayers(players, PLAYER_DATA_FILE);
+    if (status != PLAYER_STATUS_OK) {
+        fprintf(stderr,
+                "Player was added for this session, but could not be saved to %s (status %d).\n",
+                PLAYER_DATA_FILE, (int)status);
+    }
     return PLAYER_STATUS_OK;
 }
 
@@ -325,7 +343,7 @@ PlayerStatus loadPlayers(PlayerArray *players, const char *filename)
         player.losses = values[2];
         player.draws = values[3];
 
-        status = addPlayer(&loaded, &player);
+        status = appendPlayer(&loaded, &player);
         if (status != PLAYER_STATUS_OK) {
             fclose(file);
             free(loaded.items);
@@ -426,46 +444,62 @@ double calculateExpectedAdjustment(const Player *currentPlayer, const Player *op
 
 void getPlayerInfo(Player *player1, Player *player2)
 {
+    // Pointers to the Player structs from the player array
+    Player *players[2] = {player1, player2};
     char input[128];
-    int rating;
+    size_t i;
 
-    if (player1 == NULL || player2 == NULL) {
-        return;
-    }
-
-    do {
-        printf("Enter player 1 name: ");
-        if (fgets(input, sizeof(input), stdin) == NULL) {
-            input[0] = '\0';
+    // Function terminates if NULL is detected for a nonexistant player name
+        if (player1 == NULL || player2 == NULL) {
+            return;
         }
-        input[strcspn(input, "\r\n")] = '\0';
-    } while (input[0] == '\0' || strpbrk(input, "|\r\n") != NULL);
-    strncpy(player1->name, input, sizeof(player1->name) - 1);
-    player1->name[sizeof(player1->name) - 1] = '\0';
 
-    do {
-        printf("Enter player 1 Elo rating: ");
-    } while (scanf("%d", &rating) != 1 || rating < 100);
-    while (getchar() != '\n') {
-    }
-    player1->rating = rating;
+    // For loop to initialize the player's name(s)
+    for (i = 0; i < 2; ++i) {
+        char prompt[64];
 
-    do {
-        printf("Enter player 2 name: ");
-        if (fgets(input, sizeof(input), stdin) == NULL) {
-            input[0] = '\0';
+        snprintf(prompt, sizeof(prompt), "Enter player %zu name: ", i + 1);
+        for (;;) {
+            int status = readInputLine(prompt, input, sizeof(input));
+
+            if (status == 0) {
+                return;
+            }
+            if (status < 0 || input[0] == '\0' ||
+                strlen(input) >= sizeof(players[i]->name) ||
+                strpbrk(input, "|\r\n") != NULL) {
+                printf("Enter a name of 1 to 63 characters without | characters.\n");
+                continue;
+            }
+            memcpy(players[i]->name, input, strlen(input) + 1);
+            break;
         }
-        input[strcspn(input, "\r\n")] = '\0';
-    } while (input[0] == '\0' || strpbrk(input, "|\r\n") != NULL);
-    strncpy(player2->name, input, sizeof(player2->name) - 1);
-    player2->name[sizeof(player2->name) - 1] = '\0';
 
-    do {
-        printf("Enter player 2 Elo rating: ");
-    } while (scanf("%d", &rating) != 1 || rating < 100);
-    while (getchar() != '\n') {
+        // For loop to initialize the player's elo rating(s)
+        snprintf(prompt, sizeof(prompt), "Enter player %zu Elo rating: ", i + 1);
+        for (;;) {
+            char *end;
+            long rating;
+            int status = readInputLine(prompt, input, sizeof(input));
+
+            if (status == 0) {
+                return;
+            }
+            if (status < 0) {
+                printf("Enter an elo rating of at least 100.\n");
+                continue;
+            }
+            errno = 0;
+            rating = strtol(input, &end, 10);
+            if (errno == ERANGE || end == input || *end != '\0' ||
+                rating < 100 || rating > INT_MAX) {
+                printf("Enter an elo rating of at least 100.\n");
+                continue;
+            }
+            players[i]->rating = (int)rating;
+            break;
+        }
     }
-    player2->rating = rating;
 }
 
 double getMatchResult(double matchResult)
@@ -698,6 +732,13 @@ void simulateMatch(PlayerArray *players)
 
         players->items[player1Index] = newPlayer1;
         players->items[player2Index] = newPlayer2;
+
+        status = savePlayers(players, PLAYER_DATA_FILE);
+        if (status != PLAYER_STATUS_OK) {
+            fprintf(stderr,
+                    "Match results were recorded for this session, but could not be saved to %s (status %d).\n",
+                    PLAYER_DATA_FILE, (int)status);
+        }
 
         displayMatchResult(result, &newPlayer1);
         displayMatchResult(1.0 - result, &newPlayer2);

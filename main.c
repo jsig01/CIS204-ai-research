@@ -1,4 +1,5 @@
 #include "helpers.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +26,19 @@ int main(void)
     // Array for storing player records
     PlayerArray playerArray = {NULL, 0, 0};
 
+    #define PLAYER_DATA_FILE "players.txt"
+
+    // Loads players from players.txt data file by default, defined by
+    errno = 0;
+    PlayerStatus loadStatus = loadPlayers(&playerArray, PLAYER_DATA_FILE);
+    if (loadStatus != PLAYER_STATUS_OK &&
+        !(loadStatus == PLAYER_STATUS_IO_ERROR && errno == ENOENT)) {
+        fprintf(stderr, "Could not load player data from %s (status %d).\n",
+                PLAYER_DATA_FILE, (int)loadStatus);
+        free(playerArray.items);
+        return EXIT_FAILURE;
+    }
+
     // WRITTEN WITHOUT AI
     while (selectedOption != 9 ) {
 
@@ -39,11 +53,13 @@ int main(void)
         printf("[7] - Load Player Data\n");
         printf("[9] - Exit\n");
 
+        // If input cannot be interpreted or it reaches EOF, defaults to option 9 and terminates
         if (readLine(input, sizeof(input)) == NULL || feof(stdin)) {
             selectedOption = 9;
             break;
         }
 
+        // Variable for converting readLine's string input into a long data value
         long option = strtol(input, &endptr, 10);
 
         if (endptr == input || *endptr != '\0' || option < 1 || option > 9) {
@@ -51,6 +67,7 @@ int main(void)
             continue;
         }
 
+        // Interprets variable option's long data to be read into switch statement
         selectedOption = (int)option;
         switch (selectedOption) {
             case 1: // View Player List (Sorted by Rating)

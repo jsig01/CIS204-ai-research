@@ -149,6 +149,7 @@ Your README.md must answer the following questions. Please include both the ques
 | Invalid Input | Enter characters instead of a numeric value for a player's rating. | Displays an error message and prompts the user to try again. | Ensures invalid input is handled without crashing the program or allowing illegal information into stored arrays. |
 | Empty List | Start the program without any saved players and select the search or display option. | Program displays a message such as `No players found`. | Ensures the program handles an empty array without errors or crashing. |
 | Array Growth | Add enough players to exceed the original array size (six players). | All six players are successfully stored and can be displayed without error. | Ensures the array is capable of growing as the number of existing players increases. |
+| Data Persistence |	Add a player using the Player struct with player.name = John Smith and player.rating = 1200. Close and reopen the program, then view the list of existing players. |	The player is still stored after the program is closed and reopened, with the correct information and no errors. | Confirms that data can be reliably saved and loaded from the output file. |
 | Rating Calculation | Have two players rated `1200` play a game using a rating multiplier of `32`; Player 1 wins. | Player 1's rating changes to `1216` and Player 2's rating changes to `1184`. | Confirms the expected-score and rating-update calculations correctly apply the win and loss results. |
 
 7. Research Plan - Write a 250 words describing your strategy for using AI to help you to write the code for this project.
@@ -170,4 +171,14 @@ Your README.md must answer the following questions. Please include both the ques
       - Display an approximate outline of all the components needed for a program capable of storing the name and elo ratings of individual chess players, and using stored data to simulate matches and the approximate gain/loss of elo based on the results. Display the outline in a numbered list format.
       - Based on my current code, provide feedback on any syntax, logic, or runtime errors and demonstrate how you may elect to write the code if you were given a prompt of generating a code fulfilling the same purpose of this.
 
-      
+8. **Test Results:**
+
+| Test Case | Input | Expected Output | Why It Matters | Pass/Fail |
+|---|---|---|---|---|
+| Normal Input | Add a player using the Player struct with `player.name` = `John Smith` and `player.rating` = `1200`. | Player is added and populates in the growing array of all existing players and can be used in match Elo rating simulations. | Confirms that player registration and storing their data works correctly. | Pass |
+| Boundary Value | Add a player with an Elo rating of `0`. | Program denies the input due to the lowest possible rating in standard Chess ratings being 100. | Ensures that there is proper boundary control for player inputs. | Pass |
+| Invalid Input | Enter characters instead of a numeric value for a player's rating. | Displays an error message and prompts the user to try again. | Ensures invalid input is handled without crashing the program or allowing illegal information into stored arrays. | Pass |
+| Empty List | Start the program without any saved players and select the search or display option. | Program displays a message such as `No players found`. | Ensures the program handles an empty array without errors or crashing. | Pass |
+| Array Growth | Add enough players to exceed the original array size (six players). | All six players are successfully stored and can be displayed without error. | Ensures the array is capable of growing as the number of existing players increases. | Pass |
+| Data Persistence |	Add a player using the Player struct with player.name = John Smith and player.rating = 1200. Close and reopen the program, then view the list of existing players. |	The player is still stored after the program is closed and reopened, with the correct information and no errors. | Confirms that data can be reliably saved and loaded from the output file. | Pass after 1 failure |
+| Rating Calculation | Have two players rated `1200` play a game using a rating multiplier of `32`; Player 1 wins. | Player 1's rating changes to `1216` and Player 2's rating changes to `1184`. | Confirms the expected-score and rating-update calculations correctly apply the win and loss results. | Pass |

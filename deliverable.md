@@ -107,8 +107,37 @@ collect2: error: ld returned 1 exit status
 
 - **10.) Which of your six test cases failed the first time, if any? Explain the logical error that caused one failure and explain the solution.**
 
-    - Fortunately all my test cases passed, though it is worth noting that per the feedback from part 2 where the repo was shared with the professor, I did remove the original test case #6 and replaced it with a elo math verification test case, which passed. This is because I felt the data persistance was outside the scope of the program and the data was meant to be saved to files if the user intended to have the data stored beyond the program's memory, which not all users may have required for their own use.
+    - Fortunately all my test cases passed without error except case #6 where the data wasn't saved on close, effectively meaning there was no "autosave/autoload" When asking the AI, it recognized that there were issues in one function from helpers.c that were not off-limits to the AI: addPlayer(), which it promptly corrected and added the ability to save any new changes in player data automatically to players.txt.
 
 - **11.) What number did echo $? print? Which program receives that number, and why is that number useful?**
 
     - The number returned from echo printed 0, which generally indicates no error in the excutive of the program. If anything other than 0, which is the return value at the end of the main.c script, is return, then there is some kind of issue preventing the script from reaching the end. Failure to return 0 means that at some point before then the script could not be continued and/or crashed, useful for programmers to identify if the program was completed.
+
+- **12.) Add up the bytes of each member of your struct by hand. Does your total equal the size that sizeof printed? If the two numbers are different, explain what fills the gap.**
+
+    - My Player struct contains 80 bytes for each record: 64 bytes for the name, and 4 int values equaling 16 bytes for a total of 80. This is consistent with my README.md findings and the output of sizeof.
+
+- **13.) Use the real size of one record to calculate the bytes needed to hold 10 records and 1,000 records. Show your arithmetic. How close was the estimate that you made in Part 1, and what explains the difference?**
+
+    - As documented in my README.md, 10 records would require a total size of 80 x 10 bytes, which is 800 bytes, or about 0.8 KB. 1000 records requires a total size of 80 x 1000 bytes, which is 80000 bytes, or about 80 KB. This is consistent with my f indings in part 1.
+
+- **14.) Compare the address of the local variable with the address of record 0. Which one is on the stack and which one is on the heap? Why does each one live where it does?**
+
+    - Address of a local variable: 0x7fff28b571b4
+        - This is veriable selectedOption, which is automatically stored on a stack since it's declared inside main.c. It lives on the stack because the memory is automatically allocated when it is ran and executed.
+    - Address of record 0: 0x564f90186490
+        - This is playerArray.items[0] stored on the heap since it consists of data dynamically allocated on the memory of the system. The memory is reserved from the addPlayer() function which uses realloc(). This is on the heap because it's explicitly reserved as memory on runtime until designated to be release from free().
+
+- **15.) How many records does your search or sort function have to look at when the list holds 10 records? How many records when the list holds 1,000 records? Would your approach still be acceptable with 100,000 records? If not, what would you change?**
+
+    - For one example from my program, the sort functions I have require a nested loop known as a bubble sort, which require at most the amount of players in the list minus one, times that value again to fully sort. So for a list of 10 records, it completes 9 x 9 sorts since that's the list of 10 minus 1, which is 81 sorts. For a list of 1000, 999 x 999 sorts would equal to 998001 sorts. At 100,000 records, it would require 9,998,000,001, which is likely not acceptable for most reasonable computer applications and would require another method of sorting, most likely heap sorting.
+
+- **Technical Decisions:**
+
+    - The change I elected to make was in helpers.c to my getPlayerInfo() function. It lacked a way for validating player names, so I added a simple block of code to verify that the player name wasn't NULL:
+    ```c
+    // Function terminates if NULL is detected for a nonexistant player name
+        if (player1 == NULL || player2 == NULL) {
+            return;
+        }
+    ```
