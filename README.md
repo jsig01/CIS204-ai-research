@@ -182,3 +182,13 @@ Your README.md must answer the following questions. Please include both the ques
 | Array Growth | Add enough players to exceed the original array size (six players). | All six players are successfully stored and can be displayed without error. | Ensures the array is capable of growing as the number of existing players increases. | Pass |
 | Data Persistence |	Add a player using the Player struct with player.name = John Smith and player.rating = 1200. Close and reopen the program, then view the list of existing players. |	The player is still stored after the program is closed and reopened, with the correct information and no errors. | Confirms that data can be reliably saved and loaded from the output file. | Pass after 1 failure |
 | Rating Calculation | Have two players rated `1200` play a game using a rating multiplier of `32`; Player 1 wins. | Player 1's rating changes to `1216` and Player 2's rating changes to `1184`. | Confirms the expected-score and rating-update calculations correctly apply the win and loss results. | Pass |
+
+9. **Technical Decisions:**
+
+    - The change I elected to make was in helpers.c to my getPlayerInfo() function. It lacked a way for validating player names, so I added a simple block of code to verify that the player name wasn't NULL:
+    ```c
+    // Function terminates if NULL is detected for a nonexistant player name
+        if (player1 == NULL || player2 == NULL) {
+            return;
+        }
+    ```
