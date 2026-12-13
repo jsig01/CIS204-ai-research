@@ -1,14 +1,192 @@
 #include "helpers.h"
-
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
+// Non-AI written functions are the last two functions at the bottom!
+
 #define INITIAL_PLAYER_CAPACITY 8
+
+static int readInputLine(const char *prompt, char *buffer, size_t size)
+{
+    size_t length;
+    int character;
+
+    printf("%s", prompt);
+    if (fgets(buffer, (int)size, stdin) == NULL) {
+        return 0;
+    }
+
+    length = strcspn(buffer, "\r\n");
+    if (buffer[length] == '\0') {
+        int extraCharacters = 0;
+
+        while ((character = getchar()) != '\n' && character != EOF) {
+            extraCharacters = 1;
+        }
+        if (extraCharacters) {
+            return -1;
+        }
+    }
+
+    buffer[length] = '\0';
+    return 1;
+}
+
+static int namesMatch(const char *left, const char *right)
+{
+    while (*left != '\0' && *right != '\0') {
+        if (tolower((unsigned char)*left) != tolower((unsigned char)*right)) {
+            return 0;
+        }
+        ++left;
+        ++right;
+    }
+    return *left == '\0' && *right == '\0';
+}
+
+static int askYesNo(const char *prompt)
+{
+    char input[16];
+
+    for (;;) {
+        int status = readInputLine(prompt, input, sizeof(input));
+        if (status == 0) {
+            return -1;
+        }
+        if (status < 0) {
+            printf("Please answer y or n.\n");
+            continue;
+        }
+        if (namesMatch(input, "y") || namesMatch(input, "yes")) {
+            return 1;
+        }
+        if (namesMatch(input, "n") || namesMatch(input, "no")) {
+            return 0;
+        }
+        printf("Please answer y or n.\n");
+    }
+}
+
+static int selectPlayer(PlayerArray *players, const char *playerLabel,
+                        size_t *selectedIndex, size_t excludedIndex)
+{
+    char name[128];
+
+    for (;;) {
+        char prompt[96];
+        int status;
+        size_t i;
+        int found = 0;
+
+        snprintf(prompt, sizeof(prompt),
+                 "Enter %s name (or 0 to cancel): ", playerLabel);
+        status = readInputLine(prompt, name, sizeof(name));
+        if (status == 0) {
+            return 0;
+        }
+        if (status < 0) {
+            printf("Name is too long. Try again.\n");
+            continue;
+        }
+        if (strcmp(name, "0") == 0) {
+            return 0;
+        }
+        if (name[0] == '\0') {
+            printf("Enter a player name.\n");
+            continue;
+        }
+
+        for (i = 0; i < players->count; ++i) {
+            Player *player = &players->items[i];
+            char confirmPrompt[96];
+            int confirmed;
+
+            if (!namesMatch(player->name, name)) {
+                continue;
+            }
+            found = 1;
+            printf("\nName: %s\nRating: %d\nWins: %d\nLosses: %d\nDraws: %d\n",
+                   player->name, player->rating, player->wins,
+                   player->losses, player->draws);
+            snprintf(confirmPrompt, sizeof(confirmPrompt),
+                     "Is this the correct %s? (y/n): ", playerLabel);
+            confirmed = askYesNo(confirmPrompt);
+            if (confirmed < 0) {
+                return 0;
+            }
+            if (!confirmed) {
+                continue;
+            }
+            if (i == excludedIndex ||
+                (excludedIndex != SIZE_MAX &&
+                 namesMatch(player->name, players->items[excludedIndex].name))) {
+                printf("Choose a different player for the other side of the match.\n");
+                continue;
+            }
+            *selectedIndex = i;
+            return 1;
+        }
+
+        if (found) {
+            printf("No matching player was confirmed. Search again or cancel.\n");
+            continue;
+        }
+
+        printf("No player named \"%s\" was found.\n", name);
+        for (;;) {
+            char choice[16];
+            status = readInputLine(
+                "1. Search again  2. Register new player  3. Cancel: ",
+                choice, sizeof(choice));
+            if (status == 0) {
+                return 0;
+            }
+            if (status < 0) {
+                printf("Invalid choice.\n");
+                continue;
+            }
+            if (strcmp(choice, "1") == 0) {
+                break;
+            }
+            if (strcmp(choice, "2") == 0) {
+                Player newPlayer = registerPlayer();
+                PlayerStatus addStatus;
+
+                if (newPlayer.name[0] == '\0') {
+                    return 0;
+                }
+                for (i = 0; i < players->count; ++i) {
+                    if (namesMatch(players->items[i].name, newPlayer.name)) {
+                        printf("A player with that name already exists. Search for them instead.\n");
+                        break;
+                    }
+                }
+                if (i < players->count) {
+                    break;
+                }
+
+                addStatus = addPlayer(players, &newPlayer);
+                if (addStatus != PLAYER_STATUS_OK) {
+                    fprintf(stderr, "Could not register player (status %d).\n",
+                            (int)addStatus);
+                    return 0;
+                }
+                *selectedIndex = players->count - 1;
+                return 1;
+            }
+            if (strcmp(choice, "3") == 0) {
+                return 0;
+            }
+            printf("Invalid choice. Choose 1, 2, or 3.\n");
+        }
+    }
+}
 
 PlayerStatus addPlayer(PlayerArray *players, const Player *player)
 {
@@ -84,12 +262,16 @@ PlayerStatus loadPlayers(PlayerArray *players, const char *filename)
         size_t length = strlen(line);
         if (strchr(line, '\n') == NULL) {
             int next = fgetc(file);
-            fclose(file);
-            free(loaded.items);
-            if (next != EOF || ferror(file)) {
+            if (next != EOF) {
+                fclose(file);
+                free(loaded.items);
+                return PLAYER_STATUS_INVALID_FILE;
+            }
+            if (ferror(file)) {
+                fclose(file);
+                free(loaded.items);
                 return PLAYER_STATUS_IO_ERROR;
             }
-            return PLAYER_STATUS_INVALID_FILE;
         }
         if (length > 0 && line[length - 1] == '\n') {
             line[--length] = '\0';
@@ -221,10 +403,14 @@ int calculateNewRating(const Player *player, double gameResult, double expectedA
     }
     calculated = player->rating + 32.0 *
                  (gameResult - expectedAdjustment);
-    if (calculated >= 0.0) {
-        return (int)(calculated + 0.5);
+    calculated = round(calculated);
+    if (calculated > INT_MAX) {
+        return INT_MAX;
     }
-    return (int)(calculated - 0.5);
+    if (calculated < INT_MIN) {
+        return INT_MIN;
+    }
+    return (int)calculated;
 }
 
 double calculateExpectedAdjustment(const Player *currentPlayer, const Player *opponentPlayer)
@@ -288,11 +474,16 @@ double getMatchResult(double matchResult)
     (void)matchResult;
 
     do {
-        printf("Enter match result (win, draw, or loss): ");
-        if (fgets(input, sizeof(input), stdin) == NULL) {
-            input[0] = '\0';
+        int status = readInputLine(
+            "Enter match result (win, draw, or loss): ",
+            input, sizeof(input));
+        if (status == 0) {
+            return -1.0;
         }
-        input[strcspn(input, "\r\n")] = '\0';
+        if (status < 0) {
+            printf("Enter a shorter result.\n");
+            continue;
+        }
         for (char *p = input; *p != '\0'; ++p) {
             if (*p >= 'A' && *p <= 'Z') {
                 *p = (char)(*p - 'A' + 'a');
@@ -336,13 +527,214 @@ void displayMatchResult(double gameResult, const Player *player)
     }
 }
 
+void searchPlayer(PlayerArray *players)
+{
+    char searchName[128];
+
+    if (players == NULL || (players->count > 0 && players->items == NULL)) {
+        fprintf(stderr, "Cannot search: invalid player list.\n");
+        return;
+    }
+    if (players->count == 0) {
+        printf("No players found.\n");
+        return;
+    }
+
+    for (;;) {
+        size_t i;
+        size_t matches = 0;
+        int status;
+        int repeat;
+
+        status = readInputLine(
+            "\nEnter a player name to search (or 0 to exit): ",
+            searchName, sizeof(searchName));
+        if (status == 0 || (status > 0 && strcmp(searchName, "0") == 0)) {
+            return;
+        }
+        if (status < 0) {
+            printf("Name is too long. Try again.\n");
+            continue;
+        }
+        if (searchName[0] == '\0') {
+            printf("Enter a non-empty name.\n");
+            continue;
+        }
+
+        for (i = 0; i < players->count; ++i) {
+            if (namesMatch(players->items[i].name, searchName)) {
+                const Player *player = &players->items[i];
+                printf("%s | Rating: %d | Wins: %d | Losses: %d | Draws: %d\n",
+                       player->name, player->rating, player->wins,
+                       player->losses, player->draws);
+                ++matches;
+            }
+        }
+        if (matches == 0) {
+            printf("No player named \"%s\" was found.\n", searchName);
+        }
+
+        repeat = askYesNo("Search for another player? (y/n): ");
+        if (repeat <= 0) {
+            return;
+        }
+    }
+}
+
+Player registerPlayer(void)
+{
+    Player player = {0};
+    char input[128];
+    char *end;
+
+    for (;;) {
+        long rating;
+        int status;
+
+        status = readInputLine("Enter the player's name: ", input, sizeof(input));
+        if (status == 0) {
+            return player;
+        }
+        if (status < 0 || input[0] == '\0' ||
+            strlen(input) >= sizeof(player.name) ||
+            strpbrk(input, "|\r\n") != NULL) {
+            printf("Enter a name of 1 to 63 characters without | characters.\n");
+            continue;
+        }
+        strcpy(player.name, input);
+
+        status = readInputLine("Enter the player's Elo rating (minimum 100): ",
+                               input, sizeof(input));
+        if (status == 0) {
+            player.name[0] = '\0';
+            return player;
+        }
+        if (status < 0) {
+            printf("Enter a valid integer rating.\n");
+            continue;
+        }
+        errno = 0;
+        rating = strtol(input, &end, 10);
+        if (errno == ERANGE || end == input || *end != '\0' ||
+            rating < 100 || rating > INT_MAX) {
+            printf("Enter a whole-number rating of at least 100.\n");
+            player.name[0] = '\0';
+            continue;
+        }
+        player.rating = (int)rating;
+        return player;
+    }
+}
+
+void simulateMatch(PlayerArray *players)
+{
+    size_t player1Index = 0;
+    size_t player2Index = 0;
+    int reusePlayers = 0;
+
+    if (players == NULL || players->count > players->capacity ||
+        (players->count > 0 && players->items == NULL)) {
+        fprintf(stderr, "Cannot simulate a match: invalid player list.\n");
+        return;
+    }
+
+    for (;;) {
+        Player oldPlayer1;
+        Player oldPlayer2;
+        Player newPlayer1;
+        Player newPlayer2;
+        double result;
+        double expected1;
+        double expected2;
+        char choice[16];
+        int status;
+
+        if (!reusePlayers) {
+            if (!selectPlayer(players, "Player 1", &player1Index, SIZE_MAX)) {
+                return;
+            }
+            if (!selectPlayer(players, "Player 2", &player2Index, player1Index)) {
+                return;
+            }
+        }
+
+        oldPlayer1 = players->items[player1Index];
+        oldPlayer2 = players->items[player2Index];
+        result = getMatchResult(0.0);
+        if (result < 0.0) {
+            return;
+        }
+
+        expected1 = calculateExpectedAdjustment(&oldPlayer1, &oldPlayer2);
+        expected2 = calculateExpectedAdjustment(&oldPlayer2, &oldPlayer1);
+        newPlayer1 = oldPlayer1;
+        newPlayer2 = oldPlayer2;
+        newPlayer1.rating = calculateNewRating(&oldPlayer1, result, expected1);
+        newPlayer2.rating = calculateNewRating(&oldPlayer2, 1.0 - result,
+                                               expected2);
+
+        if (result == 1.0) {
+            if (newPlayer1.wins == INT_MAX || newPlayer2.losses == INT_MAX) {
+                fprintf(stderr, "Cannot record this match: a record counter is full.\n");
+                return;
+            }
+            ++newPlayer1.wins;
+            ++newPlayer2.losses;
+        } else if (result == 0.0) {
+            if (newPlayer1.losses == INT_MAX || newPlayer2.wins == INT_MAX) {
+                fprintf(stderr, "Cannot record this match: a record counter is full.\n");
+                return;
+            }
+            ++newPlayer1.losses;
+            ++newPlayer2.wins;
+        } else {
+            if (newPlayer1.draws == INT_MAX || newPlayer2.draws == INT_MAX) {
+                fprintf(stderr, "Cannot record this match: a record counter is full.\n");
+                return;
+            }
+            ++newPlayer1.draws;
+            ++newPlayer2.draws;
+        }
+
+        players->items[player1Index] = newPlayer1;
+        players->items[player2Index] = newPlayer2;
+
+        displayMatchResult(result, &newPlayer1);
+        displayMatchResult(1.0 - result, &newPlayer2);
+        displayPlayerInfo(&oldPlayer1, &newPlayer1);
+        displayPlayerInfo(&oldPlayer2, &newPlayer2);
+
+        for (;;) {
+            status = readInputLine(
+                "\n1. Simulate again with the same players\n"
+                "2. Simulate with different players\n"
+                "3. Return to the main menu\n"
+                "Choose an option: ",
+                choice, sizeof(choice));
+            if (status == 0 || (status > 0 && strcmp(choice, "3") == 0)) {
+                return;
+            }
+            if (status > 0 && strcmp(choice, "1") == 0) {
+                reusePlayers = 1;
+                break;
+            }
+            if (status > 0 && strcmp(choice, "2") == 0) {
+                reusePlayers = 0;
+                break;
+            }
+            printf("Invalid choice. Choose 1, 2, or 3.\n");
+        }
+    }
+}
+
+// WRITTEN WITHOUT AI
 void displayPlayersByElo(Player players[], int playerCount)
 {
     int i; // Outer sort loop variable
     int a; // Inner sort loop variable
 
     // For loop to compare a pair of two players until they're all correctly sorted in descending order
-    for (i = 0; i < playerCount - 1; i++) {
+    for (i = 0; i < playerCount; i++) {
         for (a = 0; a < playerCount - 1; a++) {
             if (players[a].rating < players[a+1].rating) {
                 Player tempPlayer = players[a];
@@ -351,8 +743,19 @@ void displayPlayersByElo(Player players[], int playerCount)
             }
         }
     }
+
+    //For loop to print out all the players once sorted, or display a message if none are found
+    if (playerCount > 0) {
+        for (i = 0; i < playerCount; i++) {
+            printf("#%d - %s - %d Elo\n", i+1, players[i].name, players[i].rating);
+        }
+    }
+    else {
+        printf("No players found.");
+    }
 }
 
+// WRITTEN WITHOUT AI
 void displayPlayersByName(Player players[], int playerCount)
 {
     int i; // Outer sort loop variable
@@ -369,83 +772,14 @@ void displayPlayersByName(Player players[], int playerCount)
             }
         }
     }
-}
 
-void searchPlayer(PlayerArray *players)
-{
-    char choice[32];
-    char searchName[128];
-
-    if (players == NULL || (players->count > 0 && players->items == NULL)) {
-        fprintf(stderr, "Cannot search: invalid player list.\n");
-        return;
-    }
-    if (players->count == 0) {
-        printf("No players found.\n");
-        return;
-    }
-
-    for (;;) {
-        printf("\nPlayer search\n");
-        printf("1. Search by name\n");
-        printf("2. List all players\n");
-        printf("3. Return\n");
-        printf("Choose an option: ");
-
-        if (fgets(choice, sizeof(choice), stdin) == NULL) {
-            return;
+    //For loop to print out all the players once sorted, or display a message if none are found
+    if (playerCount > 0) {
+        for (i = 0; i < playerCount; i++) {
+            printf("#%d - %s - %d Elo\n", i+1, players[i].name, players[i].rating);
         }
-        choice[strcspn(choice, "\r\n")] = '\0';
-
-        if (strcmp(choice, "1") == 0) {
-            size_t i;
-            size_t matches = 0;
-
-            printf("Enter player name: ");
-            if (fgets(searchName, sizeof(searchName), stdin) == NULL) {
-                return;
-            }
-            searchName[strcspn(searchName, "\r\n")] = '\0';
-            if (searchName[0] == '\0') {
-                printf("Enter a non-empty name.\n");
-                continue;
-            }
-
-            for (i = 0; i < players->count; ++i) {
-                const unsigned char *left =
-                    (const unsigned char *)players->items[i].name;
-                const unsigned char *right =
-                    (const unsigned char *)searchName;
-
-                while (*left != '\0' && *right != '\0' &&
-                       tolower(*left) == tolower(*right)) {
-                    ++left;
-                    ++right;
-                }
-                if (*left == '\0' && *right == '\0') {
-                    const Player *player = &players->items[i];
-                    printf("%s | Rating: %d | Wins: %d | Losses: %d | Draws: %d\n",
-                           player->name, player->rating, player->wins,
-                           player->losses, player->draws);
-                    ++matches;
-                }
-            }
-            if (matches == 0) {
-                printf("No player named \"%s\" was found.\n", searchName);
-            }
-        } else if (strcmp(choice, "2") == 0) {
-            size_t i;
-
-            for (i = 0; i < players->count; ++i) {
-                const Player *player = &players->items[i];
-                printf("%s | Rating: %d | Wins: %d | Losses: %d | Draws: %d\n",
-                       player->name, player->rating, player->wins,
-                       player->losses, player->draws);
-            }
-        } else if (strcmp(choice, "3") == 0) {
-            return;
-        } else {
-            printf("Invalid option. Choose 1, 2, or 3.\n");
-        }
+    }
+    else {
+        printf("No players found.");
     }
 }

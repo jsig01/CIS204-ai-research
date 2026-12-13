@@ -1,6 +1,6 @@
 #include "helpers.h"
-
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 char *readLine(char *buffer, size_t size)
@@ -13,33 +13,112 @@ char *readLine(char *buffer, size_t size)
 
 int main(void)
 {
-    // Load previously saved player records from the data file.
 
-    // Repeat the menu until the user chooses 9 (Quit):
-        // Display the menu and read the user's selection.
-        // If the selection is invalid or not a number, display an error message and show the menu again.
-        // Use a switch statement on the user's selection:
-            // [1] View Player List (Sorted by Rating) - Call displayPlayersByElo()()
-            // [2] View Player List (Sorted by Name) - Call displayPlayersByName()()
-            // [3] Add New Player - Call addPlayer()
-            // [4] Search Player - Call searchPlayer()
-            // [5] Simulate A Match - Calls several functions:
-                // getPlayerInfo() - Fetches the player info through function searchPlayer()
-                    // OR prompts the user to register them if they don't already exist
-                // getMatchResult() - User inputs the match result
-                // calculateExpectedAdjustment() - Calculates the amount ratings are adjusted by given the provide player ratings
-                // calculateNewRating() - Calculates the new ratings of the players based on the match result
-                // displayPlayerInfo() - Prints the new player ratings
-                // displayMatchResult() - Prints the result of the match
-                    // After a match is simulated and ratings are adjusted, prompt the user to simulate another match with
-                    // the same players, different players, or exit simulation.
-            // [6] Save Player Data - Call savePlayers()
-            // [7] Load Player Data - Call loadPlayers()
-            // [9] Exit the menu loop.
+    // Initialization loop for when the program is launched
 
-    // Save all player records to the data file.
-    // Free the dynamically allocated player array.
-    // Terminate the program.
+    // Menu variables
+    int selectedOption = 0;
+    double versionNumber = 1.0;
+    char input[16];
+    char *endptr;
 
+    // Array for storing player records
+    PlayerArray playerArray = {NULL, 0, 0};
+
+    // WRITTEN WITHOUT AI
+    while (selectedOption != 9 ) {
+
+        printf("Welcome to Chess Elo Simulator V%.1f by Joseph Sigona!\n", versionNumber);
+        printf("To begin, select an operation and type the number corresponding to the intended action below:\n");
+        printf("[1] - View Player List (Sorted by Rating)\n");
+        printf("[2] - View Player List (Sorted by Name)\n");
+        printf("[3] - Add New Player\n");
+        printf("[4] - Search Player\n");
+        printf("[5] - Simulate A Match\n");
+        printf("[6] - Save Player Data\n");
+        printf("[7] - Load Player Data\n");
+        printf("[9] - Exit\n");
+
+        if (readLine(input, sizeof(input)) == NULL || feof(stdin)) {
+            selectedOption = 9;
+            break;
+        }
+
+        long option = strtol(input, &endptr, 10);
+
+        if (endptr == input || *endptr != '\0' || option < 1 || option > 9) {
+            printf("Invalid selection! Please enter a valid number.\n");
+            continue;
+        }
+
+        selectedOption = (int)option;
+        switch (selectedOption) {
+            case 1: // View Player List (Sorted by Rating)
+                displayPlayersByElo(playerArray.items, (int)playerArray.count);
+                break;
+            case 2: // View Player List (Sorted by Name)
+                displayPlayersByName(playerArray.items, (int)playerArray.count);
+                break;
+            case 3: { // Add New Player
+                Player newPlayer = registerPlayer();
+
+                // Validation to print an error if a player cannot be registered
+                PlayerStatus status = addPlayer(&playerArray, &newPlayer);
+                if (status != PLAYER_STATUS_OK) {
+                    printf("Could not add player due to status: %d.\n", (int)status);
+                }
+                else {
+                    printf("Player %s registered!\n", newPlayer.name);
+                }
+                break;
+            }
+            case 4: // Search Player
+                searchPlayer(&playerArray);
+                break;
+            case 5: // Simulate A Match
+                simulateMatch(&playerArray);
+                break;
+            case 6: { // Save Player Data
+                char fileName[128];
+                printf("Enter the filename to save player data to: ");
+                if (readLine(fileName, sizeof(fileName)) == NULL || feof(stdin)) {
+                    printf("Could not read the filename.\n");
+                    break;
+                }
+
+                PlayerStatus status = savePlayers(&playerArray, fileName);
+                if (status != PLAYER_STATUS_OK) {
+                    printf("Could not save player data (status %d).\n", (int)status);
+                } else {
+                    printf("Player data saved to %s.\n", fileName);
+                }
+                break;
+            }
+            case 7: { // Load Player Data
+                char fileName[128];
+                printf("Enter the filename to load player data from: ");
+                if (readLine(fileName, sizeof(fileName)) == NULL || feof(stdin)) {
+                    printf("Could not read the filename.\n");
+                    break;
+                }
+
+                PlayerStatus status = loadPlayers(&playerArray, fileName);
+                if (status != PLAYER_STATUS_OK) {
+                    printf("Could not load player data (status %d).\n", (int)status);
+                } else {
+                    printf("Player data loaded from %s.\n", fileName);
+                }
+                break;
+            }
+            case 9: // Exit
+                printf("Thank you for using Chess Elo Simulator!\n");
+                break;
+            default: // Fallback in case an invalid input is provided and not caught by the if statement for endptr
+                printf("Invalid selection! Please enter a valid number.\n");
+                break;
+        }
+    }
+
+    free(playerArray.items);
     return 0;
 }
