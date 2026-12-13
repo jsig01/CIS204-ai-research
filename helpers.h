@@ -26,7 +26,7 @@ typedef enum {
     PLAYER_STATUS_INVALID_FILE
 } PlayerStatus;
 
-PlayerStatus addPlayer(PlayerArray *players, const Player *player); // Adds a player to the player list
+PlayerStatus addPlayer(PlayerArray *players, const Player *player); // Adds a player to the overall player list/array
 PlayerStatus loadPlayers(PlayerArray *players, const char *filename); // Loads player list from a file
 PlayerStatus savePlayers(const PlayerArray *players, const char *filename); // Saves player list to a file
 int calculateNewRating(const Player *player, double gameResult, double expectedAdjustment); // Outputs a player's new rating based on match result and opponent rating
@@ -37,5 +37,8 @@ void displayPlayerInfo(const Player *oldPlayer, const Player *newPlayer); // Out
 void displayMatchResult(double gameResult, const Player *player); // Outputs match result
 void displayPlayersByElo(Player players[], int playerCount); // Displays all players, sorted by elo rating
 void displayPlayersByName(Player players[], int playerCount); // Displays all players, sorted by name
+void searchPlayer(PlayerArray *players); // Allows the user to search for a player
+Player registerPlayer(void); // Provides prompts for the user to register a new player
+void simulateMatch(PlayerArray *players); // Selects players, simulates a match, and updates their records
 
 #endif
