@@ -41,9 +41,10 @@ Your README.md must answer the following questions. Please include both the ques
    * **What variables will your program need to define?**
 
       - **User Inputs:**
-         - **Player player** = Stores the player's name and initial elo rating
+         - **Player player** = Stores the player's name, elo rating, and win/loss/draw record
             - player.name = 64 character string array
             - player.rating = integer for current elo rating
+            - player.wins, player.losses, and player.draws = integers for the player's record
 
       - **Internal variables:**
          - **Player \*players:** = Growing array containing all registered players
@@ -68,85 +69,85 @@ Your README.md must answer the following questions. Please include both the ques
       - **Heap:** A dynamically allocated array of Player structs will live on the heap. This is because the number of players the user wants to store is not predetermined. Using dynamic memory allocation allows the array to grow as additional players are added.
 
    * **Estimate how many bytes your program will need to hold 10 records and 1,000 records. Show the arithmetic you used. You will check this estimate against the real numbers in Part 2.**
-      - The amount of bytes used for each record is estimated as follows:
-         - player1Name (char[64]): 64 bytes
-         - player1OldRating (int): 4 bytes
-         - player1NewRating (int): 4 bytes
-         - player2Name (char[64]): 64 bytes
-         - player2OldRating (int): 4 bytes
-         - player2NewRating (int): 4 bytes
-         - winningPlayer (char[64]): 64 bytes
-         - **Total: 208 bytes**
+      - The amount of bytes used for each Player struct record is estimated as follows:
+         - Player.name (char[64]): 64 bytes
+         - Player.rating (int): 4 bytes
+         - Player.wins (int): 4 bytes
+         - Player.losses (int): 4 bytes
+         - Player.draws (int): 4 bytes
+         - **Total: 80 bytes**
 
-         - To hold 10 records, the total size would be 208 x 10 bytes, which is 2080 bytes, or about 2.08 KB.
-         - To hold 1000 records, the total size would be 208 x 1000 bytes, which is 208000 bytes, or about 208 KB.
+         - To hold 10 records, the total size would be 80 x 10 bytes, which is 800 bytes, or about 0.8 KB.
+         - To hold 1000 records, the total size would be 80 x 1000 bytes, which is 80000 bytes, or about 80 KB.
 
 3. **Functions Needed**
    * Example: `int addNumbers(int a, int b);`
    * **List 5-8 functions your program will require.**
-      - **Calculate new rating:** `int calculateNewRating(int oldRating, double gameResult)`
+      - **Add a new player to array:** `PlayerStatus addPlayer(PlayerArray *players, const Player *player)`
+      - **Load players from a text file:** `PlayerStatus loadPlayers(PlayerArray *players, const char *filename)`
+      - **Save players to a text file:** `PlayerStatus savePlayers(const PlayerArray *players, const char *filename)`
+      - **Calculate new rating:** `int calculateNewRating(int oldRating, double gameResult, double expectedAdjustment)`
       - **Calculate Expected Adjustment:** `double calculateExpectedAdjustment(int currentPlayerRating, int opponentPlayerRating)`
       - **Player Info Input**: `void getPlayerInfo(char player1Name[], char player2Name[], int *player1OldRating, int *player2OldRating)`
       - **Match Result Input**: `double getMatchResult(double matchResult)`
       - **Display Player Info:** `void displayPlayerInfo(char playerName[], int oldPlayerRating, int newPlayerRating)`
       - **Display Match Result:** `void displayMatchResult(double gameResult, char playerName[])`
       - **Sort and Display Players by Elo:** `void displayPlayersByElo(Player players[], int playerCount)`
-      - **Sort and Display Players by Last Name:** ``displayPlayersByName(Player players[], int playerCount)``
+      - **Sort and Display Players by Last Name:** `void displayPlayersByName(Player players[], int playerCount)`
 
    * **Mark which function changes a value through a pointer, which function searches or sorts your records and which function you will write yourself without AI.**
       - The function **getPlayerInfo()** will modify the inputted elo rating values through pointers
+      - The functions that sorts the player records are **displayPlayersByElo()** (by rating) and **displayPlayersByName()** (by last name).
 
-      - The output/display functions I will write myself without AI due to their simplicity, which are the following:
-         - **displayPlayerInfo()**
-         - **displayMatchResult()**
+      - The output/display function(s) I will write myself without AI are listed as follows due to them looping through the records:
+         - **displayPlayersByElo()**
+         - **displayPlayersByName()**
 
 4. **Data Structures**
    * **Define a simple struct to use in your program.**
       -  Player struct storing each player's information:
-         -  typedef struct {
-               char name[64];
-               int rating;
-            } Player;
+         ```c
+         typedef struct {
+             char name[64];
+             int rating;
+             int wins;
+             int losses;
+             int draws;
+         } Player;
+         ```
+         -  `PlayerArray` stores the dynamic array pointer, current player count, and allocated capacity.
          - Using a growing array, we can store each player's rating instead of having to input it every time as originally planned, and using this can recall a player's information and then have it stored for use at a later time.
          - Typically the user is unsure of how many players will be within the program's list of players, so an expanding array is suitable for allowing the user to seamlessly input as many users as they would like.
 
    * This struct should represent the “object” of your program
    * Example: a Student struct might have members such as name, age, grade.
    * Your struct must have at least one string member (a char array) and at least one numeric member.
-   * Your records will be stored in an array that grows as the user adds records. Explain why a growing array fits your program better than a fixed-size array. Then name one situation where a linked list would be the better choice.
+   * Your records will be stored in an array that grows as the user adds records. **Explain why a growing array fits your program better than a fixed-size array. Then name one situation where a linked list would be the better choice.**
+      - A growing array is critical to the stability of this program, as with long-term use or with a high volume of entries, which is especially common in the context of an amateur chess league or tournament, having a fixed array size could easily leave a shortage of available player data indexes, or cause too many to be left empty, leaving room for security vulnerabilities and memory waste.
+      - A linked list may be better in instances where addition and/or removal of entries are very frequent and need to always be available to the user. They come with the disadvantage of using slightly more memory than a growing array due to pointers existing in each record indicating where the next one is stored. Due to this, linked lists are better in less memory-restricted settings where the user's device is known to have sufficient available memory for the necessary operations.
+      - Another advantage of a linked list is that when an index is removed from an expanding array, all subsequent player indexes are adjusted to fill in the gap of the newly deleted index. In an index of say, 2000 indexes, removing index #100 would require over 1900 indexes to be adjusted to fill in the gap, which can be highly inefficient and cause great overhead compared to a linked list, which adjusts pointers prior to empty entries to simply point to the next populated index.
 
 5. File Responsibilities - The following files are required in your project submission. Describe the purpose and contents of each file.
    * **main.c** - Contains the main code and execution of all tasks. Handles providing the user with input and output, initializing player arrays, calls functions from helpers.c, and controls the program's memory.
    * **helpers.h** - Provides declarations and definitions shared between source files for the Player struct.
    * **helpers.c** - Contains all the supporting functions for handling player data.
    * The data file that your program saves records to and loads records from. Describe the format of one line in this file.
-      - **players.txt** - Data file containing the existing records of all stored player names, elo ratings, and win/loss/draw records.
+      - **players.txt** - Data file containing the existing records of all stored player names, elo ratings, and win/loss/draw records. Each line uses `name|rating|wins|losses|draws` (for example, `John Smith|1200|3|1|2`). Player names cannot contain `|` or line breaks.
 
 6. Test Plan - Write a table with at least 6 test cases that you will run in Part 2. Each row needs the input you will type, the output you expect and one sentence on why the case matters. Your table must include:
-   * one case with normal input
-      - **Input:** Adding a player using Player struct with info `player.name` = `John Smith` and `player.rating` = `1200`.
-      - **Expected Output:** Player is added and populates in growing array of all existing players and can be used in match elo rating simulations.
-      - **Why it matters:** Confirms that player registration and storing their data works correctly.
-   * one case with a boundary value (for example zero or a very large number)
-      - **Input:** Adding a player with an elo rating of `0`.
-      - **Expected Output:** Program denies the input due to the lowest possible rating in standard Chess ratings being 100.
-      - **Why it matters:** Ensures that there is proper boundary control for player inputs.
-   * one case with invalid input (for example a letter typed where a number is expected)
-      - **Input:** Entering characters instead of a numeric value for a player's rating info.
-      - **Expected Output:** Displays an error message and prompts the user to try again.
-      - **Why it matters:** Ensures invalid input is handled without crashing the program or allowing illegal info into stored arrays.
-   * one case that views or searches the list while the list is empty
-      - **Input:** Start the program without any saved players and select the search or display option.
-      - **Expected Output:** Program displays a message such as `No players found`.
-      - **Why it matters:** Ensures the program handles an empty array without errors or crashing.
-   * one case that adds enough records to force the array to grow
-      - **Input:** Add enough players exceeding the original array size.
-      - **Expected Output:** All six players are successfully stored and can be displayed without error.
-      - **Why it matters:** Ensures the array is capable of growing regardless of the current amount of existing users.
-   * one case that quits the program, starts it again and confirms that the saved records were loaded
-      - **Input:** Adding a player using Player struct with info `player.name` = `John Smith` and `player.rating` = `1200`, then closing and reopening the program and viewing a list of all existing players to confirm the data was saved.
-      - **Expected Output:** The player is stored even after the program is closed with the correct info and no errors.
-      - **Why it matters:** Confirms the data can be stored reliably and without error, ensures data is saved and written to the output file as intended.
+
+## 6. Test Plan
+
+| Test Case | Input | Expected Output | Why It Matters |
+|---|---|---|---|
+| Normal Input | Add a player using the Player struct with `player.name` = `John Smith` and `player.rating` = `1200`. | Player is added and populates in the growing array of all existing players and can be used in match Elo rating simulations. | Confirms that player registration and storing their data works correctly. |
+| Boundary Value | Add a player with an Elo rating of `0`. | Program denies the input due to the lowest possible rating in standard Chess ratings being 100. | Ensures that there is proper boundary control for player inputs. |
+| Invalid Input | Enter characters instead of a numeric value for a player's rating. | Displays an error message and prompts the user to try again. | Ensures invalid input is handled without crashing the program or allowing illegal information into stored arrays. |
+| Empty List | Start the program without any saved players and select the search or display option. | Program displays a message such as `No players found`. | Ensures the program handles an empty array without errors or crashing. |
+| Array Growth | Add enough players to exceed the original array size (six players). | All six players are successfully stored and can be displayed without error. | Ensures the array is capable of growing as the number of existing players increases. |
+| Data Persistence | Add a player using the Player struct with `player.name` = `John Smith` and `player.rating` = `1200`. Close and reopen the program, then view the list of existing players. | The player is still stored after the program is closed and reopened, with the correct information and no errors. | Confirms that data can be reliably saved and loaded from the output file. |
+| Rating Calculation | Have two players rated `1200` play a game using a rating multiplier of `32`; Player 1 wins. | Player 1's rating changes to `1216` and Player 2's rating changes to `1184`. | Confirms the expected-score and rating-update calculations correctly apply the win and loss results. |
+
 7. Research Plan - Write a 250 words describing your strategy for using AI to help you to write the code for this project.
 
    - Due to the complex nature of this program, I will be primarily using AI to double check my work after I've drafted the original code, as I believe I will likely have overlooked plenty of small components and details. The primary goal of incorporating AI is to verify and confirm the stability of my code as opposed to writing it all in its entirety. 
@@ -165,3 +166,5 @@ Your README.md must answer the following questions. Please include both the ques
          - `insert code snippet`
       - Display an approximate outline of all the components needed for a program capable of storing the name and elo ratings of individual chess players, and using stored data to simulate matches and the approximate gain/loss of elo based on the results. Display the outline in a numbered list format.
       - Based on my current code, provide feedback on any syntax, logic, or runtime errors and demonstrate how you may elect to write the code if you were given a prompt of generating a code fulfilling the same purpose of this.
+
+      
